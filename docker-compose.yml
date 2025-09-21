@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: feedback-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: feedback_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db_init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - feedback-network
+
+  backend:
+    build: ./backend
+    container_name: feedback-backend
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/feedback_db
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: password
+    networks:
+      - feedback-network
+
+  frontend:
+    build: .
+    container_name: feedback-frontend
+    ports:
+      - "3000:80"
+    networks:
+      - feedback-network
+
+volumes:
+  mysql_data:
+
+networks:
+  feedback-network:
+    driver: bridge
